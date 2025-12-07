@@ -1,0 +1,279 @@
+---
+title: "Assignment 10"
+author: "Natalia Mersan"
+date: "2025-12-02"
+output: word_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+
+For Statistical Sleuth data problems
+1. Short description of the problem. This should include a null and alternative
+hypothesis statement, but should also include a discussion of the problem in readable English.
+2. Some graphical summary of the data that is connected to what is being tested.
+3. A summary of conclusions. This should at most be a paragraph, but could be done in a couple of
+sentences.
+4. Discussion of scope of inference. To what population, if any, can these results be applied to? Again, at
+most a paragraph, but could be done in a couple of sentences.
+
+
+##Problem 1 
+What a write up for a question! Read the whole question. However, you
+do not need to follow every step that it provides. You do need to come up with some way to test what
+is a better predictor of Income, intelligence (as defined by the test scores) or socioeconomic variables.
+The 1994 book this question is a perfect example of why understanding scope of inference and why the
+qualitative side of data analysis is very important. The claims in the book are still being discussed
+today. One key reason they are controversial is the reliance on observational data.
+
+First use exploratory techniques to decide on transformations of the
+response variable Income2005. Then, Stage 1: Use a variable selection procedure to find a subset of
+variables from this set: Imagazine, Inewspaper, Ilibrary, MotherEd, FatherEd, FamilyIncome78, and
+Educ to explain the distribution of Income2005. 
+Note the percentage of variation explained by this
+model. Now use a variable selection procedure to find a subset starting with this same initial set ofvariables and the ASVAB variables. By how much is R2 increased when the intelligence measures
+are included? 
+
+H0:Intelligence is not a better predictor of Income2005 than socioeconomic factors
+H1: Intelligence is a better predictor of Income2005 than socioeconomic factors
+
+```{r}
+library(Sleuth3)
+
+data(ex1223)
+head(ex1223)
+str(ex1223)
+summary(ex1223)
+table(ex1223$Gender) #female 1278 male 1306
+hist(ex1223$Income2005)
+boxplot(ex1223$Income2005)
+plot(Income2005 ~ AFQT, ex1223)
+```
+From the histogram, Income2005 is extremely right-skewed. 
+```{r}
+ex1223$logIncome <- log(ex1223$Income2005)
+plot(logIncome ~ AFQT, data = ex1223)
+plot(logIncome ~ Educ, data = ex1223)
+plot(logIncome ~ FamilyIncome78, data = ex1223)
+```
+#AFQT shows only a weak upward trend with a lot of noise. Education shows a clearer positive relationship with logIncome.FamilyIncome78 has the weakest pattern, with high variability and no strong trend. 
+```{r}
+#m1
+m_soc <- lm(logIncome ~ Imagazine + Inewspaper + Ilibrary +
+                          MotherEd + FatherEd +
+                          FamilyIncome78 + Educ,
+            data = ex1223)
+
+summary(m_soc)  # Socioeconomic variables explain only about 10% of income variation. Education and family income stand out as the strongest predictors, while the other variables contribute very little.   
+#m2
+m_soc_AFQT <- lm(logIncome ~ Imagazine + Inewspaper + Ilibrary +
+                              MotherEd + FatherEd +
+                              FamilyIncome78 + Educ +
+                              AFQT,
+               data = ex1223)
+
+summary(m_soc_AFQT)   # Intelligence (AFQT) increases the explained variation from ~10% to ~11.5%. AFQT shows a clear positive association with income
+anova(m_soc, m_soc_AFQT) 
+#ADDING AFQT significantly improves the model
+#The F-statistic is very large and the p-value is extremely small, meaning that adding AFQT significantly improves the model.
+AIC(m_soc, m_soc_AFQT)
+BIC(m_soc, m_soc_AFQT)
+```
+#Lower AIC and BIC indicates a better model adding AFQT. Still is a small value in between for BIC 
+```{r} 
+#m3
+m_ASVAB <- lm(logIncome ~ Educ + FamilyIncome78 +
+                            Science + Arith + Word + Parag + Numer +
+                            Coding + Auto + Math + Mechanic + Elec,
+              data = ex1223)
+summary(m_ASVAB)
+```
+#I decided to run a model to explore all the variables related to ASVAB. AFQT (which includes  Word, Parag, Math, and Arith) was not strong enough, so I decided to check as many as I though might be significant. Turns out this model explains 18% of the variation from R-squared. Auto is one of the strongest predictors "Automotive and Shop Information component" meaning that higher automotive or shop knowdelge is associated with wages, each adittional score on the auto test is associated with about 4,66% more income, Years of education stands in second place (0.07914 implies that each additional year of education increases income by about 8.2% on average, holding all other variables constant.)
+```{r}
+anova(m_soc,m_ASVAB)
+```
+r-squared values: m1 0.115 (socio-economic) − m3 0.099 (s + intelligence) = 0.018.
+Including ASVAB to socio-economic variables improve the model significantly, meaning that intelligence clearly add predictive value beyond socioeconomic factors. Based upon results I reject H0; Intelligence adds significant value.
+
+This problem looks at what predicts income better: intelligence scores or socioeconomic factors. I explored the data, checked Income2005 with visuals, and decided to use log-income because it was very skewed. Then I compared how much each group of variables explains and whether adding one group improves the model after accounting for the other.
+
+#Scope of Inference: Given the fact that the data are observational and limited to this specific male sample, we cannot claim causation. The results can be taken into consideration as associations, not causes, and they should not be generalized beyond similar populations. The patterns may suggest broader trends but should be interpreted with caution and enough evidence before making assumptions.
+
+##PROBLEM 2
+The above simulated data generates 50 predictors and one response. All of the data is random noise.
+There is no true relationship between any of the variables. Note, it is important you keep the line  set.seed(10). Not keeping that line or changing it will result in everyone in class working on diﬀerent data sets.
+
+(a) Using the t-test some of the coeﬃcients appear significant, but the p-value for the F-test is larger
+than .05. Explain how that can be. A good discussion would discuss the importance of using an
+F-test if you have many variables that you are testing.
+
+#SOME t-tests appear significant (x18, x28 and x40), this might be not so true, because of the noise. The p-value for the F-test is big, indicating the model is not significant. From anova 6.6519 (x28) and 5.0365 (x40) seem to be "significant". Anova confirm that some predictors might be just random. Testing on random noise and with so many tests some p-values can appear even if there is no direct relationship between variables. The importance of F-test is that when many predictors are being testes it helps with false positives by evaluating how well the the model on its fully explains or not. 
+
+#We know that there is no relationship between x and y, still having significant p-values suggest false positive based upon that.
+Importance of F-test
+#Using 50 predictos, F-test show another perspective comparing with t-tests; even though t-tests look goood, the entire model might not be significant, in this case clear p-value: 0.28.
+
+(b) Fit a model using only the variable with the smallest p-value. Now is the model significant?
+h0: x28 does not explain y
+h1: x28 explains something
+
+#Model looks significant, P-value of 0.006887 is pretty small. Based on F-test trying to evaluate if x28 explains something about Y we also see that we get a good result (7.333) showing a significant model, but this is only because x28 is the one selected after testing 50 other noise variables. 
+#Multiple testing is responsable of this apparent false positive for this case.
+
+(c) Why might it be problematic to fit a model with a large number of variables and then identify the
+significant results as true findings.
+#Testing many variables as I mentioned before could give false positives.
+
+(d) Statisticians working at hospitals doing genetic testing deal with a similar issue. They can have up
+to 1 million genetic markers that they wish to test to see if they are related to a specific disease.
+Workers at Hospital A will collect data from their patients and fit statistical models to identify a
+subset of markers of interest. Then another set of workers at Hospital B will be given this target
+subset of markers. They will collect independent data from their patients and then fit statistical
+models using only their patients to see if these markers still show a relationship with the disease of
+interest. Explain how this approach can minimize the errors seen in the previous question.
+#Randomness in this case is something that somehow they will reduce by taking this approach instead of only testing thousand of vatiables. 
+# Hospital a might found similar results as our first model, noise and false positives or in other words markers that look significant but hospital b by testing independent data, from tgheir patients, again, by replicating would be able to see if there is assotiation and be able to see if it stays that way or if it was noise that would disappear.
+# Filter out random findings by using two independent samples is smart approach to minimize errors.
+
+```{r}
+set.seed(10)
+n <- 1000
+p <- 50
+y <- rnorm(n)
+x <- matrix(rnorm(n*p),ncol=p)
+df <- data.frame(y,x)
+# Fit models
+m1 <- lm(y~ ., df)
+summary(m1)
+anova(m1)
+```
+```{r}
+#model considering smallest p value (x28)
+# Modelo solo con la variable más "significativa" (X28)
+m_smallestp <- lm(y ~ X28, data = df)
+summary(m_smallestp)
+```
+Data comes from observational study, we cannot say intelligence causes higher income and because predictors like education, family, income, AFTQ are correlated the model shows associations not causal effects.
+
+#Scope of Inference: we can describe patterns, but we cannot infer causal relationships or generalize to broader populations.
+
+#PROBLEM 3
+3. For this problem use the 1985 wage data set.
+(a) Fit a model of log wages given education, years of experience and age. Explain how the F-test can be significant but the t-test for each variable by itself is not significant.
+
+```{r}
+wage_data <- read.csv("https://bssherwood.github.io/files/wage_data.csv")
+
+wage_data$logWage <- log(wage_data$wage, 10)
+head(wage_data)
+names (wage_data)
+
+m_basic <- lm(logWage ~ education + experience + age, data = wage_data)
+
+summary(m_basic)
+anova(m_basic)
+```
+Explain how the F-test can be significant but the t-test for each variable by itself is not significant.
+#F-test can be significant because it considers all of them by evaluating and telling how much or whether the three variables explain variation in wages. From t-test education is pretty significant (more education is related to higher income), experience is also significant but age is not, they are considered individually, so we see individual results. By running anova clearly shows F-test very high for education and experience but not for age.
+
+(b) Pretend you have been transported to 1985. An HR firm has asked you to 
+develop a model to generate reasonable starting oﬀers. Develop such a model. Consider a 28 year old, non-union,
+married, Hispanic woman living in the south with 12 years of education, 10 years of experience
+working a sales position in manufacturing. What would be a reasonable starting oﬀer? Also use the model to provide a low and high oﬀer.
+#I included education, experience, age and basic controls that usually affect salary and allow comparison with similar people.
+#From the details I used on my new observation, the predicted starting offer (0.7221476) would be $5.77 per hour. Low and upper would be $2.15 and $12.92 per hour based on prediction interval.
+
+```{r}
+m1_offer <- lm(logWage ~ education + experience + age + south + marr +
+               race + union + occupation + sector,
+             data = wage_data)
+
+summary(m1_offer)
+```
+```{r}
+#observation
+newworker_m1 <- data.frame(
+  education = 12,
+  experience = 10,
+  age = 28,
+  south = "Yes",
+  marr = "Yes",
+  race = "Hispanic",
+  union = "No",
+  occupation = "Sales",
+  sector = "Manufacturing"
+)
+predict(m1_offer, newdata = newworker_m1,
+        interval = "prediction")
+
+```
+#Scope of Inference: we can use the model to make reasonable predictions for similar workers in 1985, but extending results outside that context should be generalized to today's labor market without caution. Prediction are model-based estimates.
+
+
+#PROBLEM 4 
+4. Quoted from a 1999 New York Times article “Dr. Larry A. Kurdek, found that couples often began
+their unions with high levels of marital quality, but that it appeared to decrease twice: once rather
+steeply over the first four years and again after about seven. (The pattern of change was the same for
+2
+both husbands and wives.)”. Do you think Dr. Kurdek would treat years married as a categorical or
+quantitative variable when modeling marital happiness? Explain.
+# He would probably treat them as categorical variables, because the changes happened in specific stages (0–4 years, and 7 years), not in a linear way to consider them as quantitative. Modeling marital happiness "m_happy <- lm(happiness ~ factor(years_stage), data = couples)" likd this and defining categories like 0-4 5-7 and +8 would allow each stage have its own avg happiness level. Controls could also be added but the main idea is not to treat them as a straight line. 
+#He said the pattern "drops or decrease twice" and a straight line would make the assumption that more years are equivalent to gradual lower happiness and that is not what his foundings suggest in the first place. Not treating them as cateforical stages might put at risk some wrong conslusions and also hides the reality of relashionship over the time.
+
+#PROBLEM 5 
+5. Using the Ames data set test if the number of full bathrooms is better to treat as a quantitative variable
+or a categorical. Include 3 additional variables in the model as controls and explain your choice. Also,
+explain what the diﬀerence is between treating number of bathrooms as a quantitative or categorical
+variable.
+
+H0: Treating Number of full bathrooms as quantitative variable is better than treating it as categorical.
+H1: Treating Number of full bathrooms as categorical is better.
+
+#For this problem I want to test whether the effect of full bathrooms on house price is linear or if it behaves differently for each count. Between all the variables that I checked using head function, ddding the variables Gr_Liv_Area + Year_Built + Garage_Cars as controls seemed very reasonable. All of them are logically and usually related to higher house pricing; they are strong predictors and I think would help kind of adjusting comparison.
+
+
+```{r}
+library(AmesHousing)
+amesData <- make_ames()
+names(amesData)
+head(amesData)
+boxplot(Sale_Price ~ Full_Bath, amesData,
+        main = "Sale Price by Number of Full Baths",
+        xlab = "Full Baths",
+        ylab = "Sale Price")
+```
+The median sale price doesn’t increase in a perfectly straight line as bathrooms go from 0 to 4. Highest jump is apparently from 1 to 3. Because the pattern is uneven or let's say not constant - not linear, treating Full_Bath as a categorical variable makes more sense.
+
+```{r}
+amesData$logPrice <- log(amesData$Sale_Price, 10)
+
+m_num <- lm(logPrice ~ Full_Bath + Gr_Liv_Area + Year_Built + Garage_Cars,
+            data = amesData)
+summary(m_num)
+#treating as quantitative P-value is significant, T-values are pretty high for controls but "Full_Bath looks very less significant.
+
+amesData$Full_Bath_factor <- as.factor(amesData$Full_Bath)
+
+m_categ <- lm(logPrice ~ Full_Bath_factor + Gr_Liv_Area + Year_Built + Garage_Cars,
+            data = amesData)
+summary(m_categ)
+#treating as categorical allows a clear visual of how significant is having 4 bathrooms, while all the others remain no significant from P-value.
+#This model seems a little better considering R-squared improvement from  0.7291 to 0.7307 but they have same p-values.
+```
+```{r}
+#To have an extra perspective I run anova, AIC AND BIC.
+anova(m_num,m_categ)
+AIC(m_num,m_categ)
+BIC(m_num,m_categ)
+```
+#From anova model 2 (treating the variable as categorical)  improves significantly on P-value. So as factor it explains more variation on price than treating it as a quantitative variable.
+#From AIC and BIC: 
+#AIC, even though is a very small difference the m2 is better. 
+#BIC, is probably penalizing more because of the complexity, so it prefers the quantitative. The difference is minimal.
+#RSE is slighly better for m2.
+
+#Based on model model diagnostics to compare numeric vs categorical, we reject our H0 by saying treating Number of bathrooms as quantitative variable is better than treating it as categorical. There is a clear effect on having 4 bathrooms based on T-value showing that impact is not linear. Categorical approach captures better real differences for each of them.
+
+#scope of inference: These results only describe the Ames housing data. We can’t claim causation or generalize this pattern to other markets. We can say there might be an association within this dataset.
